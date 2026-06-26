@@ -1,0 +1,310 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String
+  username       String    @unique
+  email          String    @unique
+  password       String
+  bio            String?
+  avatar         String?
+  level          Int       @default(1)
+  xp             Int       @default(0)
+  streak         Int       @default(0)
+  maxStreak      Int       @default(0)
+  lastActiveDate DateTime?
+  todayGoal      String?
+  profilePublic  Boolean   @default(true)
+  links          Json?
+  theme          String    @default("dark")
+  language       String    @default("ar")
+  accent         String    @default("violet")
+
+  // Integrations
+  spotifyToken   String?
+  discordToken   String?
+  googleCalToken String?
+  msCalToken     String?
+  appleCalToken  String?
+
+  // Relations
+  plans          Plan[]
+  tasks          Task[]
+  projects       Project[]
+  pomodoroSessions PomodoroSession[]
+  journals       Journal[]
+  flashcardDecks FlashcardDeck[]
+  habits         Habit[]
+  youtubeItems   YoutubeItem[]
+  kanbanBoards   KanbanBoard[]
+  roadmaps       Roadmap[]
+  achievements   UserAchievement[]
+  xpHistory      XPHistory[]
+  goals          Goal[]
+  studyRooms     StudyRoomMember[]
+  sentMessages   Message[]         @relation("sender")
+  receivedMessages Message[]       @relation("receiver")
+  friends        Friendship[]      @relation("userA")
+  friendOf       Friendship[]      @relation("userB")
+  checkIns       CheckIn[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  goal      String?
+  energy    String?
+  sleep     String?
+  createdAt DateTime @default(now())
+}
+
+model Plan {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title       String
+  description String?
+  color       String       @default("#8b5cf6")
+  icon        String?
+  archived    Boolean      @default(false)
+  groups      PlanGroup[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model PlanGroup {
+  id        String  @id @default(cuid())
+  planId    String
+  plan      Plan    @relation(fields:[planId], references:[id], onDelete:Cascade)
+  title     String
+  order     Int     @default(0)
+  tasks     Task[]
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields:[userId], references:[id], onDelete:Cascade)
+  groupId     String?
+  group       PlanGroup? @relation(fields:[groupId], references:[id], onDelete:SetNull)
+  title       String
+  notes       String?
+  priority    String     @default("medium")
+  dueDate     DateTime?
+  done        Boolean    @default(false)
+  doneAt      DateTime?
+  tags        Json?
+  links       Json?
+  createdAt   DateTime   @default(now())
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title       String
+  description String?
+  color       String   @default("#8b5cf6")
+  status      String   @default("active")
+  phases      Json?
+  dueDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PomodoroSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  type      String   @default("focus")
+  minutes   Int
+  task      String?
+  createdAt DateTime @default(now())
+}
+
+model Journal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  content   String
+  mood      String?
+  aiAnalysis String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FlashcardDeck {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title     String
+  color     String      @default("#8b5cf6")
+  cards     Flashcard[]
+  createdAt DateTime    @default(now())
+}
+
+model Flashcard {
+  id          String        @id @default(cuid())
+  deckId      String
+  deck        FlashcardDeck @relation(fields:[deckId], references:[id], onDelete:Cascade)
+  front       String
+  back        String
+  ease        Float         @default(2.5)
+  interval    Int           @default(1)
+  nextReview  DateTime      @default(now())
+  reviews     Int           @default(0)
+  createdAt   DateTime      @default(now())
+}
+
+model Habit {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title     String
+  icon      String?
+  color     String       @default("#8b5cf6")
+  frequency String       @default("daily")
+  logs      HabitLog[]
+  createdAt DateTime     @default(now())
+}
+
+model HabitLog {
+  id        String   @id @default(cuid())
+  habitId   String
+  habit     Habit    @relation(fields:[habitId], references:[id], onDelete:Cascade)
+  date      DateTime @default(now())
+}
+
+model YoutubeItem {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title       String
+  url         String
+  thumbnail   String?
+  channelName String?
+  duration    Int?
+  watched     Boolean  @default(false)
+  watchedAt   DateTime?
+  notes       String?
+  playlistId  String?
+  createdAt   DateTime @default(now())
+}
+
+model KanbanBoard {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title     String
+  columns   Json
+  cards     KanbanCard[]
+  createdAt DateTime     @default(now())
+}
+
+model KanbanCard {
+  id          String      @id @default(cuid())
+  boardId     String
+  board       KanbanBoard @relation(fields:[boardId], references:[id], onDelete:Cascade)
+  columnId    String
+  title       String
+  description String?
+  priority    String?
+  dueDate     DateTime?
+  order       Int         @default(0)
+  createdAt   DateTime    @default(now())
+}
+
+model Roadmap {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  skill     String
+  level     String
+  timeframe String
+  phases    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Goal {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title       String
+  type        String    @default("weekly")
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  targetDate  DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model StudyRoom {
+  id          String            @id @default(cuid())
+  name        String
+  creatorId   String
+  members     StudyRoomMember[]
+  discordVoiceId String?
+  createdAt   DateTime          @default(now())
+}
+
+model StudyRoomMember {
+  id        String    @id @default(cuid())
+  roomId    String
+  room      StudyRoom @relation(fields:[roomId], references:[id], onDelete:Cascade)
+  userId    String
+  user      User      @relation(fields:[userId], references:[id], onDelete:Cascade)
+  joinedAt  DateTime  @default(now())
+}
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userAId   String
+  userA     User     @relation("userA", fields:[userAId], references:[id], onDelete:Cascade)
+  userBId   String
+  userB     User     @relation("userB", fields:[userBId], references:[id], onDelete:Cascade)
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+
+  @@unique([userAId, userBId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  sender     User     @relation("sender",   fields:[senderId],   references:[id], onDelete:Cascade)
+  receiverId String
+  receiver   User     @relation("receiver", fields:[receiverId], references:[id], onDelete:Cascade)
+  text       String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model UserAchievement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  achievementId String
+  unlockedAt  DateTime @default(now())
+}
+
+model XPHistory {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields:[userId], references:[id], onDelete:Cascade)
+  amount      Int
+  type        String
+  description String?
+  emoji       String?
+  createdAt   DateTime @default(now())
+}
